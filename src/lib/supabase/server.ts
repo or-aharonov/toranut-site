@@ -1,6 +1,8 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { publicEnv } from "@/lib/env";
+
+type CookieToSet = { name: string; value: string; options: CookieOptions };
 
 /** Request-scoped client. Runs as the signed-in user, so RLS applies. */
 export async function createClient() {
@@ -9,7 +11,7 @@ export async function createClient() {
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     cookies: {
       getAll: () => store.getAll(),
-      setAll: (list) => {
+      setAll: (list: CookieToSet[]) => {
         try {
           list.forEach(({ name, value, options }) => store.set(name, value, options));
         } catch {
