@@ -4,9 +4,9 @@ export type HolidayRow = { day: string; name_he: string; name_en: string; is_eve
 
 type HebcalItem = { title?: unknown; hebrew?: unknown; date?: unknown; category?: unknown };
 
-/** Query for a Gregorian year: major + modern holidays, Israel schedule. */
+/** Query for a Gregorian year: major, minor and modern holidays and fast days, Israel schedule. */
 export function hebcalUrl(year: number): string {
-  return `https://www.hebcal.com/hebcal?v=1&cfg=json&year=${year}&month=x&maj=on&mod=on&min=off&nx=off&mf=off&ss=off&i=on`;
+  return `https://www.hebcal.com/hebcal?v=1&cfg=json&year=${year}&month=x&maj=on&mod=on&min=on&nx=off&mf=on&ss=off&i=on`;
 }
 
 export function parseHebcal(json: unknown): HolidayRow[] {

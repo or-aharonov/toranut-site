@@ -1,5 +1,6 @@
 "use server";
 
+import { ensureJewishHolidays } from "@/lib/holidays-sync";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -22,6 +23,7 @@ export async function generateMonth(_prev: FormState, form: FormData): Promise<F
   const { active } = await loadDoctors(ctx);
   if (active.length < 3) return { error: "Add at least 3 active doctors first." };
 
+  await ensureJewishHolidays(ctx, month);
   const neighbors = await loadNeighbors(ctx, month);
   const seed = Math.floor(Math.random() * 2_000_000_000);
   const r = generateSchedule({ month, doctors: active, neighbors, seed, iterations: DEFAULT_ITERATIONS });

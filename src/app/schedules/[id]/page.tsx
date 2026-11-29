@@ -1,3 +1,4 @@
+import { ensureJewishHolidays } from "@/lib/holidays-sync";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AdminShell } from "@/components/AdminShell";
@@ -21,6 +22,7 @@ export default async function ScheduleDetailPage({ params }: { params: Promise<{
   if (!version) notFound();
   const month = String(version.month).slice(0, 7);
   const days = eachDayOfMonth(month);
+  await ensureJewishHolidays(ctx, month);
 
   const [{ data: shifts }, { data: office }, { data: hol }, doctors, neighbors] = await Promise.all([
     supabase.from("shifts").select("shift_date, doctor_id, locked").eq("version_id", id),

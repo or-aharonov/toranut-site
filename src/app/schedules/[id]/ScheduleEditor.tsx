@@ -29,6 +29,12 @@ type Props = {
 
 const sel = "w-full rounded-lg border px-3 py-2 text-sm";
 
+const HOLIDAY_TINT: Record<string, string> = {
+  jewish: "bg-sky-500/15 border-sky-500",
+  muslim: "bg-emerald-500/15 border-emerald-500",
+  custom: "bg-violet-500/15 border-violet-500",
+};
+
 export function ScheduleEditor(p: Props) {
   const [duty, setDuty] = useState<Record<string, string>>(p.initialDuty);
   const [office, setOffice] = useState<Record<string, string | null>>(p.initialOffice);
@@ -135,6 +141,13 @@ export function ScheduleEditor(p: Props) {
         {editable ? " · Drag a duty onto another day to swap, or click a day to change it." : ""}
       </p>
 
+      <p className="mb-2 flex flex-wrap gap-3 text-[11px]">
+        <span className="rounded border border-sky-500 bg-sky-500/15 px-1.5">✡ Jewish holiday</span>
+        <span className="rounded border border-emerald-500 bg-emerald-500/15 px-1.5">☪ Muslim holiday</span>
+        <span className="rounded border border-violet-500 bg-violet-500/15 px-1.5">★ Custom</span>
+        <span className="opacity-70">Holidays are informational and do not affect the schedule.</span>
+      </p>
+
       <div className="overflow-x-auto">
         <div className="grid min-w-[560px] grid-cols-7 gap-1 text-xs">
           {WEEKDAYS.map((w) => (
@@ -170,7 +183,7 @@ export function ScheduleEditor(p: Props) {
                   if (from) swap(from, date);
                 }}
                 className={`flex min-h-24 cursor-pointer flex-col gap-0.5 rounded-lg border p-1.5 ${
-                  dow === 5 || dow === 6 ? "bg-black/5 dark:bg-white/5" : ""
+                  h ? HOLIDAY_TINT[h.category] ?? HOLIDAY_TINT.custom : dow === 5 || dow === 6 ? "bg-black/5 dark:bg-white/5" : ""
                 } ${hard ? "border-red-600 ring-1 ring-red-600" : soft ? "border-amber-500" : ""} ${
                   selected === date ? "outline outline-2 outline-offset-1" : ""
                 }`}
@@ -179,7 +192,8 @@ export function ScheduleEditor(p: Props) {
                   {Number(date.slice(8))}
                 </span>
                 {h && (
-                  <span className="truncate text-[10px]" title={h.name}>
+                  <span className="truncate text-[11px] font-semibold" title={h.name}>
+                    {h.category === "muslim" ? "☪ " : h.category === "jewish" ? "✡ " : "★ "}
                     {h.name}
                   </span>
                 )}
