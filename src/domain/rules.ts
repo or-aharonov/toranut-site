@@ -5,7 +5,7 @@
 //  H2 no duties on consecutive days
 //  H3 not on leave (PTO / day off) on the day the duty starts
 //  H4 not on leave on the day the duty ends (shift runs 08:00 to 10:00 next day)
-//  H5 at most the doctor's own monthly cap of duties
+//  (H5, a per-doctor monthly cap, was dropped: there is no cap, the administrator decides)
 //  H6 Friday office rota: 2 doctors (Friday-duty doctor + one office-only), both available
 //  H7 no duty the day before the doctor's weekly clinic day
 // Soft (counted, never blocking):
@@ -15,6 +15,7 @@ import { addDays, dayOfWeek, eachDayOfMonth } from "./dates";
 import { compWindow, earnsCompDay } from "./comp";
 import { FRIDAY, SATURDAY } from "./constants";
 
+/** "max_shifts_month" still exists in the database enum but is ignored: there is no cap. */
 export type ConstraintKind = "pto" | "day_off" | "avoid_weekday" | "prefer_weekend" | "max_shifts_month" | "clinic_day";
 
 export type Constraint = {
@@ -30,7 +31,7 @@ export type DoctorInput = { id: string; name: string; constraints: Constraint[] 
 export type Assignment = { date: string; doctorId: string };
 export type FridayOfficeRow = { date: string; doctorIds: string[] };
 
-export type RuleId = "H1" | "H2" | "H3" | "H4" | "H5" | "H6" | "H7" | "S1" | "X1";
+export type RuleId = "H1" | "H2" | "H3" | "H4" | "H6" | "H7" | "S1" | "X1";
 export type Violation = {
   rule: RuleId;
   severity: "hard" | "soft";
@@ -60,10 +61,9 @@ export function clinicWeekday(doc: DoctorInput): number | null {
 
 /**
  * Violations caused by putting `doc` on duty on `date`.
- * @param others   the doctor's other duty dates (any month), used for the consecutive-days rule
- * @param monthCount the doctor's duties in this date's month INCLUDING this one
+ * @param others the doctor's other duty dates (any month), used for the consecutive-days rule
  */
-export function checkDuty(doc: DoctorInput, date: string, others: ReadonlySet<string>, monthCount: number): Violation[] {
+export function checkDuty(doc: DoctorInput, date: string, others: ReadonlySet<string>): Violation[] {
   const out: Violation[] = [];
   const next = addDays(date, 1);
   const prev = addDays(date, -1);
@@ -79,11 +79,6 @@ export function checkDuty(doc: DoctorInput, date: string, others: ReadonlySet<st
     out.push(v("H7", date, doc.id, `${doc.name} has clinic the next day.`));
   }
 
-  for (const c of active(doc, "max_shifts_month")) {
-    if (c.max_value != null && monthCount > c.max_value) {
-      out.push(v("H5", date, doc.id, `${doc.name} would exceed ${c.max_value} duties this month.`));
-    }
-  }
   for (const c of active(doc, "avoid_weekday")) {
     if (c.weekday != null && dayOfWeek(date) === c.weekday) {
       out.push(v("S1", date, doc.id, `${doc.name} asked to avoid this weekday.`));
@@ -98,10 +93,7 @@ export function checkDuty(doc: DoctorInput, date: string, others: ReadonlySet<st
  */
 export function checkPlacement(doc: DoctorInput, date: string, assignments: readonly Assignment[]): Violation[] {
   const mine = assignments.filter((a) => a.doctorId === doc.id && a.date !== date);
-  const others = new Set(mine.map((a) => a.date));
-  const month = date.slice(0, 7);
-  const monthCount = mine.filter((a) => a.date.startsWith(month)).length + 1;
-  return checkDuty(doc, date, others, monthCount);
+  return checkDuty(doc, date, new Set(mine.map((a) => a.date)));
 }
 
 /** H6 for one office doctor on one Friday. `dutyDates` are that doctor's duty dates. */
@@ -164,10 +156,6 @@ export function validateSchedule(schedule: Schedule, doctors: readonly DoctorInp
   }
 
   // Per-duty rules.
-  const monthCounts = new Map<string, number>();
-  for (const a of schedule.assignments) {
-    if (a.date.startsWith(month)) monthCounts.set(a.doctorId, (monthCounts.get(a.doctorId) ?? 0) + 1);
-  }
   for (const a of schedule.assignments) {
     if (!a.date.startsWith(month)) continue;
     const doc = docs.get(a.doctorId);
@@ -177,7 +165,7 @@ export function validateSchedule(schedule: Schedule, doctors: readonly DoctorInp
     }
     const others = new Set(dutyDatesByDoctor.get(doc.id) ?? []);
     others.delete(a.date);
-    violations.push(...checkDuty(doc, a.date, others, monthCounts.get(doc.id) ?? 1));
+    violations.push(...checkDuty(doc, a.date, others));
 
     const s = stat(doc.id);
     s.duties++;

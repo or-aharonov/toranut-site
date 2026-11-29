@@ -7,10 +7,10 @@ import type { FormState } from "../actions";
 
 const uuid = z.string().uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date.");
-const kinds = z.enum(["pto", "day_off", "clinic_day", "avoid_weekday", "max_shifts_month", "prefer_weekend"]);
+const kinds = z.enum(["pto", "day_off", "clinic_day", "avoid_weekday", "prefer_weekend"]);
 
 /** One row per doctor for these kinds: adding again replaces the old value. */
-const SINGLETON = new Set(["clinic_day", "max_shifts_month", "prefer_weekend"]);
+const SINGLETON = new Set(["clinic_day", "prefer_weekend"]);
 
 function str(form: FormData, key: string): string | undefined {
   const v = form.get(key);
@@ -53,12 +53,6 @@ export async function addConstraint(_prev: FormState, form: FormData): Promise<F
       const wd = /^[0-6]$/.exec(str(form, "weekday") ?? "");
       if (!wd) return { error: "Choose a weekday." };
       row.weekday = Number(wd[0]);
-      break;
-    }
-    case "max_shifts_month": {
-      const n = Number(str(form, "max_value"));
-      if (!Number.isInteger(n) || n < 1 || n > 31) return { error: "Enter a number from 1 to 31." };
-      row.max_value = n;
       break;
     }
     case "prefer_weekend":

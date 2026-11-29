@@ -17,6 +17,7 @@ export function AdminShell({
         </Link>
         <nav className="flex gap-4 text-sm">
           <Link href="/dashboard">Dashboard</Link>
+          <Link href="/schedules">Schedules</Link>
           <Link href="/doctors">Doctors</Link>
           <Link href="/holidays">Holidays</Link>
           <Link href="/comp-days">Comp days</Link>

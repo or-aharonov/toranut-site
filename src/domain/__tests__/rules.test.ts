@@ -40,42 +40,40 @@ describe("isOnLeave / clinicWeekday", () => {
 describe("checkDuty", () => {
   it("H2: consecutive days, both directions", () => {
     const a = doc("a");
-    expect(rules(checkDuty(a, "2027-01-05", new Set(["2027-01-04"]), 1))).toEqual(["H2"]);
-    expect(rules(checkDuty(a, "2027-01-05", new Set(["2027-01-06"]), 1))).toEqual(["H2"]);
-    expect(checkDuty(a, "2027-01-05", new Set(["2027-01-07"]), 1)).toEqual([]);
+    expect(rules(checkDuty(a, "2027-01-05", new Set(["2027-01-04"])))).toEqual(["H2"]);
+    expect(rules(checkDuty(a, "2027-01-05", new Set(["2027-01-06"])))).toEqual(["H2"]);
+    expect(checkDuty(a, "2027-01-05", new Set(["2027-01-07"]))).toEqual([]);
   });
   it("H3 and H4: leave on the start day and on the end day", () => {
     const a = doc("a", [{ kind: "pto", date_from: "2027-01-10", date_to: "2027-01-10" }]);
-    expect(rules(checkDuty(a, "2027-01-10", new Set(), 1))).toEqual(["H3"]);
-    expect(rules(checkDuty(a, "2027-01-09", new Set(), 1))).toEqual(["H4"]);
-    expect(checkDuty(a, "2027-01-08", new Set(), 1)).toEqual([]);
+    expect(rules(checkDuty(a, "2027-01-10", new Set()))).toEqual(["H3"]);
+    expect(rules(checkDuty(a, "2027-01-09", new Set()))).toEqual(["H4"]);
+    expect(checkDuty(a, "2027-01-08", new Set())).toEqual([]);
   });
   it("H7: no duty the day before the clinic day, clinic day itself is fine", () => {
     const a = doc("a", [{ kind: "clinic_day", weekday: 2 }]); // Tuesday
-    expect(rules(checkDuty(a, "2027-01-04", new Set(), 1))).toEqual(["H7"]); // Monday
-    expect(checkDuty(a, "2027-01-05", new Set(), 1)).toEqual([]); // Tuesday
+    expect(rules(checkDuty(a, "2027-01-04", new Set()))).toEqual(["H7"]); // Monday
+    expect(checkDuty(a, "2027-01-05", new Set())).toEqual([]); // Tuesday
   });
-  it("H5: monthly cap", () => {
-    const a = doc("a", [{ kind: "max_shifts_month", max_value: 2 }]);
-    expect(checkDuty(a, "2027-01-05", new Set(), 2)).toEqual([]);
-    expect(rules(checkDuty(a, "2027-01-05", new Set(), 3))).toEqual(["H5"]);
-    expect(checkDuty(doc("b", [{ kind: "max_shifts_month", max_value: null }]), "2027-01-05", new Set(), 9)).toEqual([]);
+  it("there is no monthly cap: an old max_shifts_month row is ignored", () => {
+    const a = doc("a", [{ kind: "max_shifts_month", max_value: 1 }]);
+    expect(checkDuty(a, "2027-01-05", new Set(["2027-01-10", "2027-01-20", "2027-01-25"]))).toEqual([]);
   });
   it("S1 is soft", () => {
     const a = doc("a", [{ kind: "avoid_weekday", weekday: 2 }]);
-    const out = checkDuty(a, "2027-01-05", new Set(), 1);
+    const out = checkDuty(a, "2027-01-05", new Set());
     expect(rules(out)).toEqual(["S1"]);
     expect(out[0]!.severity).toBe("soft");
-    expect(checkDuty(doc("b", [{ kind: "avoid_weekday", weekday: null }]), "2027-01-05", new Set(), 1)).toEqual([]);
+    expect(checkDuty(doc("b", [{ kind: "avoid_weekday", weekday: null }]), "2027-01-05", new Set())).toEqual([]);
   });
   it("rejected constraints are ignored", () => {
     const a = doc("a", [{ kind: "clinic_day", weekday: 2, status: "rejected" }]);
-    expect(checkDuty(a, "2027-01-04", new Set(), 1)).toEqual([]);
+    expect(checkDuty(a, "2027-01-04", new Set())).toEqual([]);
   });
 });
 
 describe("checkPlacement", () => {
-  const a = doc("a", [{ kind: "max_shifts_month", max_value: 1 }]);
+  const a = doc("a");
   it("uses the doctor's other duties, including neighbouring months", () => {
     const assignments: Assignment[] = [
       { date: "2026-12-31", doctorId: "a" },
@@ -83,9 +81,8 @@ describe("checkPlacement", () => {
     ];
     expect(rules(checkPlacement(a, "2027-01-01", assignments))).toEqual(["H2"]);
   });
-  it("counts the month cap and ignores the date being replaced", () => {
+  it("ignores the duty being replaced", () => {
     const assignments: Assignment[] = [{ date: "2027-01-05", doctorId: "a" }];
-    expect(rules(checkPlacement(a, "2027-01-20", assignments))).toEqual(["H5"]);
     expect(checkPlacement(a, "2027-01-05", assignments)).toEqual([]);
   });
 });

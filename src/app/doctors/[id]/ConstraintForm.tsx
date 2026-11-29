@@ -22,7 +22,6 @@ export function ConstraintForm({ doctorId }: { doctorId: string }) {
           <option value="day_off">Day off</option>
           <option value="clinic_day">Weekly clinic day</option>
           <option value="avoid_weekday">Avoid a weekday</option>
-          <option value="max_shifts_month">Max duties per month</option>
           <option value="prefer_weekend">Prefers weekend duties</option>
         </select>
       </label>
@@ -50,13 +49,6 @@ export function ConstraintForm({ doctorId }: { doctorId: string }) {
               </option>
             ))}
           </select>
-        </label>
-      )}
-
-      {kind === "max_shifts_month" && (
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Maximum duties
-          <input name="max_value" type="number" min={1} max={31} required className={field} />
         </label>
       )}
 
