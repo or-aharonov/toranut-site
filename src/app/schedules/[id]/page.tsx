@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { loadDoctors, loadNeighbors } from "@/lib/schedule-data";
 import { dayOfWeek, eachDayOfMonth } from "@/domain/dates";
 import { regenerateKeepingPins } from "../actions";
+import { DeleteVersion } from "./DeleteVersion";
 import { FinalizeButton } from "./FinalizeButton";
 import { restoreVersion } from "../lifecycle";
 import Link from "next/link";
@@ -134,6 +135,15 @@ export default async function ScheduleDetailPage({ params }: { params: Promise<{
             </tbody>
           </table>
         </>
+      )}
+
+      <h2 className="mt-10 text-lg font-bold">Delete this version</h2>
+      {version.status === "final" ? (
+        <p className="mt-2 max-w-md text-sm" style={{ color: "var(--muted)" }}>
+          The final schedule cannot be deleted. Finalize another version of this month first; this one is then archived and can be deleted.
+        </p>
+      ) : (
+        <DeleteVersion id={id} label={version.label} />
       )}
     </AdminShell>
   );

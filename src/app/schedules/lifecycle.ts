@@ -138,3 +138,28 @@ export async function restoreVersion(form: FormData): Promise<void> {
   revalidatePath("/schedules");
   redirect(`/schedules/${saved.id}`);
 }
+
+/**
+ * Permanently deletes a draft or archived version with its duties. The FINAL version cannot be deleted:
+ * replace it by finalizing another version (the old one is then archived and can be deleted).
+ * Children that point at it as parent keep existing; comp days keep existing without the link.
+ */
+export async function deleteVersion(_prev: FormState, form: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { error: "Bad request." };
+  if (form.get("confirm") !== "on") return { error: "Tick the box to confirm." };
+
+  const { data: v } = await ctx.supabase.from("schedule_versions").select("id, label, status, month, version_no").eq("id", id.data).maybeSingle();
+  if (!v) return { error: "Unknown schedule." };
+  if (v.status === "final") return { error: "The final schedule cannot be deleted. Finalize another version first; this one is then archived and can be deleted." };
+
+  await ctx.supabase.from("schedule_versions").update({ parent_id: null }).eq("parent_id", v.id);
+  await ctx.supabase.from("comp_days").update({ version_id: null }).eq("version_id", v.id);
+  const { error } = await ctx.supabase.from("schedule_versions").delete().eq("id", v.id);
+  if (error) return { error: "Could not delete the schedule." };
+
+  await audit(ctx, "version.delete", "schedule_version", v.id, v, null);
+  revalidatePath("/schedules");
+  redirect("/schedules");
+}
