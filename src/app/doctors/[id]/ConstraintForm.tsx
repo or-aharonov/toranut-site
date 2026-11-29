@@ -2,13 +2,24 @@
 
 import { useActionState, useState } from "react";
 import { WEEKDAYS } from "@/lib/labels";
+import type { FormState } from "../actions";
 import { addConstraint } from "./constraint-actions";
 
 const field = "rounded-lg border px-3 py-2";
 
-export function ConstraintForm({ doctorId }: { doctorId: string }) {
+type Action = (prev: FormState, form: FormData) => Promise<FormState>;
+
+export function ConstraintForm({
+  doctorId,
+  action: submit = addConstraint,
+  label = "Add constraint",
+}: {
+  doctorId: string;
+  action?: Action;
+  label?: string;
+}) {
   const [kind, setKind] = useState("pto");
-  const [state, action, pending] = useActionState(addConstraint, undefined);
+  const [state, action, pending] = useActionState(submit, undefined);
   const needsRange = kind === "pto" || kind === "day_off";
   const weekdays = kind === "clinic_day" ? WEEKDAYS.slice(0, 5) : WEEKDAYS;
 
@@ -62,9 +73,10 @@ export function ConstraintForm({ doctorId }: { doctorId: string }) {
           {state.error}
         </p>
       )}
+      {state?.message && <p role="status" className="text-sm">{state.message}</p>}
       <div>
         <button disabled={pending} className="rounded-lg border px-4 py-2 font-medium disabled:opacity-60">
-          {pending ? "Saving…" : "Add constraint"}
+          {pending ? "Saving…" : label}
         </button>
       </div>
     </form>

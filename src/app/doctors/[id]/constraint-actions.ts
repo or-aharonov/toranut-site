@@ -95,6 +95,10 @@ export async function reviewConstraint(form: FormData): Promise<void> {
     .select("doctor_id, kind, date_from, date_to")
     .maybeSingle();
   if (error || !data) return;
+  if (status.data === "approved" && SINGLETON.has(data.kind)) {
+    // One clinic day / weekend preference per doctor: the newly approved one replaces older approved ones.
+    await ctx.supabase.from("doctor_constraints").delete().eq("doctor_id", data.doctor_id).eq("kind", data.kind).eq("status", "approved").neq("id", id.data);
+  }
   if (status.data === "approved" && (data.kind === "pto" || data.kind === "day_off")) {
     await enqueue([
       {
