@@ -5,27 +5,11 @@
 // Dates are plain "YYYY-MM-DD" strings; all math is done in UTC so time zones cannot shift a day.
 
 import { FRIDAY, SATURDAY, isCompUseDay } from "./constants";
+import { addDays, dayOfWeek } from "./dates";
+
+export { addDays, dayOfWeek };
 
 export type CompWindow = { valid_from: string; valid_until: string };
-
-const DAY_MS = 86_400_000;
-
-function toUtc(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, m - 1, d));
-}
-
-function toIso(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-export function dayOfWeek(iso: string): number {
-  return toUtc(iso).getUTCDay();
-}
-
-export function addDays(iso: string, days: number): string {
-  return toIso(new Date(toUtc(iso).getTime() + days * DAY_MS));
-}
 
 /** Only Friday and Saturday duties earn a comp day. */
 export function earnsCompDay(dutyDate: string): boolean {
