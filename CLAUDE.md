@@ -6,7 +6,7 @@ Doctor duty scheduling for resident doctors. Next.js (App Router) + Supabase (Po
 
 - `src/domain` is pure TypeScript: no imports from next, react or supabase. The same rule functions run in the browser (live drag-and-drop checks) and on the server (authoritative).
 - Tenant isolation lives in Postgres RLS. Every tenant table has `org_id`; child tables use composite foreign keys `(id, org_id)`. Never bypass RLS from request handlers; the service-role key is only for notification dispatch.
-- Schema changes are new files in `supabase/migrations/` (never edit an applied migration). Every new table gets RLS enabled and a pgTAP test in `supabase/tests/`.
+- Schema changes are new files in `supabase/migrations/` (never edit an applied migration). Every new table gets RLS enabled, an explicit `grant` to `authenticated` (hosted Supabase no longer auto-grants; without it every query fails with permission denied) and a pgTAP test in `supabase/tests/`.
 - Use Tailwind logical classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`), never `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`: the UI must work in Hebrew RTL.
 - Schedules are immutable snapshots. Regenerate, restore and finalize create new versions or flip status; they never rewrite history.
 

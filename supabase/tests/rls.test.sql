@@ -2,7 +2,7 @@
 -- Run with `supabase test db` (needs Docker) after `supabase start`.
 
 begin;
-select plan(40);
+select plan(44);
 
 -- ---------------------------------------------------------------- fixtures
 -- Users: A = admin of org A, B = admin of org B, D and E = doctors of org A.
@@ -221,6 +221,16 @@ select lives_ok($q$
   insert into public.comp_days (org_id, doctor_id, earned_for, valid_from, valid_until, state, used_on)
   values (current_setting('t.org_a')::uuid, current_setting('t.doc_d')::uuid, '2027-01-01', '2027-01-03', '2027-01-07', 'used', '2027-01-05')
 $q$, 'a comp day can be used Sun-Thu inside its window');
+
+-- ---------------------------------------------------------------- table privileges (0004)
+select ok(has_table_privilege('authenticated', 'public.memberships', 'select'),
+          'authenticated can read tables (RLS then filters rows)');
+select ok(not has_table_privilege('authenticated', 'public.audit_logs', 'update'),
+          'authenticated cannot update audit_logs');
+select ok(not has_table_privilege('authenticated', 'public.notifications', 'insert'),
+          'authenticated cannot write notifications');
+select ok(not has_table_privilege('authenticated', 'public.doctor_directory', 'insert'),
+          'authenticated cannot write through doctor_directory');
 
 select * from finish();
 rollback;
