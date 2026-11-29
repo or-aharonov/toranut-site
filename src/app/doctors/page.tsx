@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { requireAdmin } from "@/lib/admin";
@@ -19,6 +20,7 @@ export default async function DoctorsPage({
   searchParams: Promise<{ imported?: string; skipped?: string }>;
 }) {
   const { imported, skipped } = await searchParams;
+  const t = await getT();
   const { supabase } = await requireAdmin();
   const { data } = await supabase
     .from("doctors")
@@ -30,37 +32,39 @@ export default async function DoctorsPage({
 
   return (
     <AdminShell
-      title={`Doctors (${activeCount} active)`}
+      title={t("Doctors ({n} active)", { n: activeCount })}
       actions={
         <>
           <Link href="/doctors/import" className="rounded-lg border px-3 py-1.5 text-sm">
-            Import CSV
+            {t("Import CSV")}
           </Link>
           <Link href="/doctors/new" className="rounded-lg border px-3 py-1.5 text-sm font-medium">
-            Add doctor
+            {t("Add doctor")}
           </Link>
         </>
       }
     >
       {imported !== undefined && (
         <p role="status" className="mb-4 rounded-lg border px-3 py-2 text-sm">
-          Imported {imported} doctor(s){skipped && skipped !== "0" ? `, skipped ${skipped} already in the system` : ""}.
+          {skipped && skipped !== "0"
+            ? t("Imported {n} doctor(s), skipped {k} already in the system.", { n: imported, k: skipped })
+            : t("Imported {n} doctor(s).", { n: imported })}
         </p>
       )}
       {doctors.length === 0 ? (
-        <p style={{ color: "var(--muted)" }}>No doctors yet. Add one or import a CSV.</p>
+        <p style={{ color: "var(--muted)" }}>{t("No doctors yet. Add one or import a CSV.")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b text-start">
-                <th className="py-2 pe-3 text-start font-medium">Name</th>
-                <th className="py-2 pe-3 text-start font-medium">Email</th>
-                <th className="py-2 pe-3 text-start font-medium">Phone</th>
-                <th className="py-2 pe-3 text-start font-medium">Year</th>
-                <th className="py-2 pe-3 text-start font-medium">Signed in</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Name")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Email")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Phone")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Year")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Signed in")}</th>
                 <th className="py-2 text-start font-medium">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -71,7 +75,7 @@ export default async function DoctorsPage({
                     <Link href={`/doctors/${d.id}`} className="font-medium underline-offset-2 hover:underline">
                       {d.full_name}
                     </Link>
-                    {!d.active && <span className="ms-2 text-xs">(inactive)</span>}
+                    {!d.active && <span className="ms-2 text-xs">{t("(inactive)")}</span>}
                   </td>
                   <td className="py-2 pe-3" dir="ltr">
                     {d.email}
@@ -80,13 +84,13 @@ export default async function DoctorsPage({
                     {d.phone ?? ""}
                   </td>
                   <td className="py-2 pe-3">{d.residency_year ?? ""}</td>
-                  <td className="py-2 pe-3">{d.user_id ? "Yes" : "No"}</td>
+                  <td className="py-2 pe-3">{d.user_id ? t("Yes") : t("No")}</td>
                   <td className="py-2">
                     <form action={setDoctorActive}>
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="active" value={d.active ? "false" : "true"} />
                       <button className="rounded-lg border px-2 py-1 text-xs">
-                        {d.active ? "Deactivate" : "Reactivate"}
+                        {d.active ? t("Deactivate") : t("Reactivate")}
                       </button>
                     </form>
                   </td>

@@ -1,3 +1,5 @@
+import { getLocale } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { requireAdmin } from "@/lib/admin";
@@ -8,12 +10,11 @@ import { MONTHS } from "@/lib/schedule-data";
 
 const card = "rounded-lg border p-4";
 
-function monthName(m: string) {
-  return `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
-}
 
 export default async function DashboardPage() {
   const { supabase, orgId } = await requireAdmin();
+  const t = await getT();
+  const he = (await getLocale()) === "he";
   const today = todayInIsrael();
   const thisMonth = today.slice(0, 7);
   const months = [thisMonth, shiftMonth(thisMonth, 1)];
@@ -30,7 +31,7 @@ export default async function DashboardPage() {
       .in("status", ["draft", "final"])
       .order("version_no", { ascending: false }),
     supabase.from("comp_days").select("id", { count: "exact", head: true }).eq("state", "earned").gte("valid_until", today),
-    supabase.from("holidays").select("day, name_he, category, is_eve").gte("day", today).lte("day", weekAhead).order("day"),
+    supabase.from("holidays").select("day, name_he, name_en, category, is_eve").gte("day", today).lte("day", weekAhead).order("day"),
   ]);
 
   const vs = (versions.data ?? []) as { id: string; month: string; status: string; version_no: number; label: string }[];
@@ -55,29 +56,29 @@ export default async function DashboardPage() {
   }
 
   return (
-    <AdminShell title={org?.name ?? "Dashboard"}>
+    <AdminShell title={org?.name ?? t("Dashboard")}>
       <div className="grid gap-3 sm:grid-cols-2">
         <section className={card}>
-          <h2 className="mb-2 font-bold">On duty</h2>
-          <p className="text-sm">Today: {duty.get(today) ?? "no final schedule"}</p>
-          <p className="text-sm">Tomorrow: {duty.get(addDays(today, 1)) ?? "no final schedule"}</p>
+          <h2 className="mb-2 font-bold">{t("On duty")}</h2>
+          <p className="text-sm">{t("Today:")} {duty.get(today) ?? t("no final schedule")}</p>
+          <p className="text-sm">{t("Tomorrow:")} {duty.get(addDays(today, 1)) ?? t("no final schedule")}</p>
         </section>
 
         <section className={card}>
-          <h2 className="mb-2 font-bold">Schedules</h2>
+          <h2 className="mb-2 font-bold">{t("Schedules")}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {months.map((m) => {
               const f = finalFor(m);
               const d = draftFor(m);
               return (
                 <li key={m}>
-                  {monthName(m)}:{" "}
+                  {t(MONTHS[Number(m.slice(5)) - 1]!)} {m.slice(0, 4)}:{" "}
                   {f ? (
-                    <Link href={`/schedules/${f.id}`} className="underline">final ({f.label})</Link>
+                    <Link href={`/schedules/${f.id}`} className="underline">{t("final")}</Link>
                   ) : d ? (
-                    <Link href={`/schedules/${d.id}`} className="underline">draft only ({d.label}), not finalized</Link>
+                    <Link href={`/schedules/${d.id}`} className="underline">{t("draft only, not finalized")}</Link>
                   ) : (
-                    <Link href="/schedules" className="underline">not generated yet</Link>
+                    <Link href="/schedules" className="underline">{t("not generated yet")}</Link>
                   )}
                 </li>
               );
@@ -86,29 +87,29 @@ export default async function DashboardPage() {
         </section>
 
         <section className={card}>
-          <h2 className="mb-2 font-bold">Needs attention</h2>
+          <h2 className="mb-2 font-bold">{t("Needs attention")}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             <li>
-              <Link href="/doctors" className="underline">{pending.count ?? 0} pending request(s)</Link>
+              <Link href="/doctors" className="underline">{t("{n} pending request(s)", { n: pending.count ?? 0 })}</Link>
             </li>
             <li>
-              <Link href="/comp-days" className="underline">{comps.count ?? 0} open comp day(s)</Link>
+              <Link href="/comp-days" className="underline">{t("{n} open comp day(s)", { n: comps.count ?? 0 })}</Link>
             </li>
             <li>
-              <Link href="/doctors" className="underline">{doctors.count ?? 0} active doctor(s)</Link>
+              <Link href="/doctors" className="underline">{t("{n} active doctor(s)", { n: doctors.count ?? 0 })}</Link>
             </li>
           </ul>
         </section>
 
         <section className={card}>
-          <h2 className="mb-2 font-bold">Next 14 days: holidays</h2>
+          <h2 className="mb-2 font-bold">{t("Next 14 days: holidays")}</h2>
           {(hols.data ?? []).length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>None listed. <Link href="/holidays" className="underline">Import holidays</Link></p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t("None listed.")} <Link href="/holidays" className="underline">{t("Import holidays")}</Link></p>
           ) : (
             <ul className="flex flex-col gap-1 text-sm">
-              {(hols.data as { day: string; name_he: string }[]).map((h, i) => (
+              {(hols.data as { day: string; name_he: string; name_en: string | null }[]).map((h, i) => (
                 <li key={`${h.day}${i}`}>
-                  <span dir="ltr">{h.day}</span> {h.name_he}
+                  <span dir="ltr">{h.day}</span> {he ? h.name_he : (h.name_en ?? h.name_he)}
                 </li>
               ))}
             </ul>

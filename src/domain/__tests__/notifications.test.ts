@@ -34,3 +34,12 @@ describe("renderNotification", () => {
     expect(renderNotification("schedule_updated", { monthLabel: "M", dates: [] }, "u").text).toContain("no duties");
   });
 });
+
+describe("renderNotification (Hebrew)", () => {
+  it("renders Hebrew copy with the dates", () => {
+    const r = renderNotification("shift_assigned", { monthLabel: "ינואר 2027", dates: ["2027-01-02"] }, "https://x.test", "he");
+    expect(r.subject).toBe("התורנויות שלך: ינואר 2027");
+    expect(r.text).toContain("- 2027-01-02");
+    expect(r.text).toContain("https://x.test/my");
+  });
+});

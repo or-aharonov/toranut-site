@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
+import { LanguageToggle } from "./LanguageToggle";
 
-export function AdminShell({
+export async function AdminShell({
   title,
   actions,
   children,
@@ -9,6 +11,7 @@ export function AdminShell({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const t = await getT();
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <header className="flex flex-wrap items-center gap-4 border-b pb-3">
@@ -16,16 +19,19 @@ export function AdminShell({
           Toranut
         </Link>
         <nav className="flex gap-4 text-sm">
-          <Link href="/dashboard">Dashboard</Link>
-          <Link href="/schedules">Schedules</Link>
-          <Link href="/doctors">Doctors</Link>
-          <Link href="/holidays">Holidays</Link>
-          <Link href="/comp-days">Comp days</Link>
-          <Link href="/audit">Audit</Link>
+          <Link href="/dashboard">{t("Dashboard")}</Link>
+          <Link href="/schedules">{t("Schedules")}</Link>
+          <Link href="/doctors">{t("Doctors")}</Link>
+          <Link href="/holidays">{t("Holidays")}</Link>
+          <Link href="/comp-days">{t("Comp days")}</Link>
+          <Link href="/audit">{t("Audit")}</Link>
         </nav>
-        <form action="/auth/signout" method="post" className="ms-auto">
-          <button className="rounded-lg border px-3 py-1.5 text-sm">Sign out</button>
-        </form>
+        <div className="ms-auto flex gap-2">
+          <LanguageToggle />
+          <form action="/auth/signout" method="post">
+            <button className="rounded-lg border px-3 py-1.5 text-sm">{t("Sign out")}</button>
+          </form>
+        </div>
       </header>
       <main className="py-6">
         <div className="mb-4 flex flex-wrap items-center gap-3">

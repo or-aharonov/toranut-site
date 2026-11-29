@@ -1,3 +1,4 @@
+import type { T } from "@/lib/i18n/translate";
 import type { requireAdmin } from "@/lib/admin";
 import { shiftWindow } from "@/lib/time";
 import { eachDayOfMonth } from "@/domain/dates";
@@ -131,4 +132,9 @@ export async function loadVersionSchedule(ctx: Ctx, versionId: string): Promise<
     byDate.set(o.office_date, [...(byDate.get(o.office_date) ?? []), o.doctor_id]);
   }
   return { assignments, friday: [...byDate.entries()].map(([date, doctorIds]) => ({ date, doctorIds })) };
+}
+
+/** "January 2027 v2" in the active language. The stored English label is never shown directly. */
+export function versionLabel(month: string, versionNo: number, t: T): string {
+  return `${t(MONTHS[Number(month.slice(5, 7)) - 1] ?? "")} ${month.slice(0, 4)} v${versionNo}`;
 }

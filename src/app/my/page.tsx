@@ -1,3 +1,5 @@
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { getT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { todayInIsrael, describeConstraint, WEEKDAYS, type ConstraintRow } from "@/lib/labels";
@@ -18,13 +20,15 @@ export default async function MyPage() {
   const { data: mine } = await supabase.from("doctors").select("id, full_name").eq("user_id", user.id).eq("active", true);
   const me = (mine ?? []) as { id: string; full_name: string }[];
   const today = todayInIsrael();
+  const t = await getT();
 
   const header = (
     <header className="flex items-center gap-4 border-b pb-3">
       <span className="text-lg font-bold">Toranut</span>
-      <form action="/auth/signout" method="post" className="ms-auto">
-        <button className="rounded-lg border px-3 py-1.5 text-sm">Sign out</button>
-      </form>
+      <div className="ms-auto flex gap-2"><LanguageToggle />
+      <form action="/auth/signout" method="post">
+        <button className="rounded-lg border px-3 py-1.5 text-sm">{t("Sign out")}</button>
+      </form></div>
     </header>
   );
 
@@ -32,9 +36,9 @@ export default async function MyPage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6">
         {header}
-        <h1 className="mt-6 text-2xl font-bold">My duties</h1>
+        <h1 className="mt-6 text-2xl font-bold">{t("My duties")}</h1>
         <p className="mt-4">
-          No doctor profile is linked to this Google account ({user.email}). Ask the administrator to add you with this exact email.
+          {t("No doctor profile is linked to this Google account ({email}). Ask the administrator to add you with this exact email.", { email: user.email ?? "" })}
         </p>
       </div>
     );
@@ -49,7 +53,7 @@ export default async function MyPage() {
     supabase.from("doctor_constraints").select("*").in("doctor_id", ids).order("created_at", { ascending: false }).limit(50),
   ]);
 
-  const day = (d: string) => `${d} ${WEEKDAYS[dayOfWeek(d)]}`;
+  const day = (d: string) => `${d} ${t(WEEKDAYS[dayOfWeek(d)]!)}`;
   const dutyDates = new Set(((shifts ?? []) as Shift[]).map((s) => s.shift_date));
   const officeOnly = ((office ?? []) as { office_date: string }[]).filter((o) => !dutyDates.has(o.office_date));
   const compRows = ((comps ?? []) as { id: string; earned_for: string; valid_from: string; valid_until: string; state: "earned" | "used" | "void"; used_on: string | null }[])
@@ -61,12 +65,12 @@ export default async function MyPage() {
       {header}
       <h1 className="mt-6 text-2xl font-bold">{doctor.full_name}</h1>
       <p className="text-sm" style={{ color: "var(--muted)" }}>
-        Only finalized schedules appear here. A duty runs from 08:00 on the date until 10:00 the next day.
+        {t("Only finalized schedules appear here. A duty runs from 08:00 on the date until 10:00 the next day.")}
       </p>
 
-      <h2 className="mt-6 text-lg font-bold">Upcoming duties</h2>
+      <h2 className="mt-6 text-lg font-bold">{t("Upcoming duties")}</h2>
       {dutyDates.size === 0 ? (
-        <p className="mt-1 text-sm">None scheduled yet.</p>
+        <p className="mt-1 text-sm">{t("None scheduled yet.")}</p>
       ) : (
         <ul className="mt-2 flex flex-col gap-1 text-sm">
           {[...dutyDates].sort().map((d) => (
@@ -77,7 +81,7 @@ export default async function MyPage() {
 
       {officeOnly.length > 0 && (
         <>
-          <h2 className="mt-6 text-lg font-bold">Friday office (08:00 to 13:00)</h2>
+          <h2 className="mt-6 text-lg font-bold">{t("Friday office (08:00 to 13:00)")}</h2>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {officeOnly.map((o) => (
               <li key={o.office_date} dir="ltr" className="text-start">{day(o.office_date)}</li>
@@ -86,34 +90,34 @@ export default async function MyPage() {
         </>
       )}
 
-      <h2 className="mt-6 text-lg font-bold">Comp days</h2>
+      <h2 className="mt-6 text-lg font-bold">{t("Comp days")}</h2>
       {compRows.length === 0 ? (
-        <p className="mt-1 text-sm">None.</p>
+        <p className="mt-1 text-sm">{t("None.")}</p>
       ) : (
         <ul className="mt-2 flex flex-col gap-1 text-sm">
           {compRows.map((c) => (
             <li key={c.id} dir="ltr" className="text-start">
-              For {day(c.earned_for)}: {c.display}
-              {c.display === "open" ? `, take Sun to Thu until ${c.valid_until}` : ""}
-              {c.display === "used" ? ` on ${c.used_on}` : ""}
+              {t("For {day}:", { day: day(c.earned_for) })} {t(c.display)}
+              {c.display === "open" ? `, ${t("take Sun to Thu until {date}", { date: c.valid_until })}` : ""}
+              {c.display === "used" ? ` ${t("on {date}", { date: c.used_on ?? "" })}` : ""}
             </li>
           ))}
         </ul>
       )}
 
-      <h2 className="mt-6 text-lg font-bold">My requests and constraints</h2>
+      <h2 className="mt-6 text-lg font-bold">{t("My requests and constraints")}</h2>
       <ul className="mt-2 flex flex-col gap-1 text-sm">
         {((cons ?? []) as ConstraintRow[]).map((c) => (
           <li key={c.id}>
-            {describeConstraint(c)} <span className="rounded border px-1.5 text-xs">{c.status}</span>
+            {describeConstraint(c, t)} <span className="rounded border px-1.5 text-xs">{t(c.status)}</span>
           </li>
         ))}
-        {(cons ?? []).length === 0 && <li>None.</li>}
+        {(cons ?? []).length === 0 && <li>{t("None.")}</li>}
       </ul>
 
-      <h2 className="mt-6 text-lg font-bold">Send a request</h2>
-      <p className="mb-2 text-sm" style={{ color: "var(--muted)" }}>Requests need the administrator&apos;s approval before the scheduler takes them into account.</p>
-      <ConstraintForm doctorId={doctor.id} action={requestConstraint} label="Send request" />
+      <h2 className="mt-6 text-lg font-bold">{t("Send a request")}</h2>
+      <p className="mb-2 text-sm" style={{ color: "var(--muted)" }}>{t("Requests need the administrator's approval before the scheduler takes them into account.")}</p>
+      <ConstraintForm doctorId={doctor.id} action={requestConstraint} label={t("Send request")} />
     </div>
   );
 }

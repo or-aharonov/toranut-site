@@ -1,3 +1,4 @@
+import type { T } from "@/lib/i18n/translate";
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
 /** Today's date (YYYY-MM-DD) in the department's time zone. */
@@ -16,19 +17,20 @@ export type ConstraintRow = {
   note: string | null;
 };
 
-export function describeConstraint(c: ConstraintRow): string {
+export function describeConstraint(c: ConstraintRow, t: T): string {
+  const wd = (i: number | null) => t(WEEKDAYS[i ?? 0] ?? "Sunday");
   switch (c.kind) {
     case "pto":
-      return `Vacation (PTO) ${c.date_from} to ${c.date_to}`;
+      return t("Vacation (PTO) {from} to {to}", { from: c.date_from ?? "", to: c.date_to ?? "" });
     case "day_off":
-      return `Day off ${c.date_from} to ${c.date_to}`;
+      return t("Day off {from} to {to}", { from: c.date_from ?? "", to: c.date_to ?? "" });
     case "clinic_day":
-      return `Clinic every ${WEEKDAYS[c.weekday ?? 0]} (no duty the day before)`;
+      return t("Clinic every {day} (no duty the day before)", { day: wd(c.weekday) });
     case "avoid_weekday":
-      return `Avoid duty on ${WEEKDAYS[c.weekday ?? 0]}`;
+      return t("Avoid duty on {day}", { day: wd(c.weekday) });
     case "max_shifts_month":
-      return `At most ${c.max_value} duties per month`;
+      return t("At most {n} duties per month", { n: c.max_value ?? 0 });
     case "prefer_weekend":
-      return "Prefers weekend duties";
+      return t("Prefers weekend duties");
   }
 }

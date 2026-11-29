@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useActionState, useMemo, useState } from "react";
 import { dayOfWeek, eachDayOfMonth } from "@/domain/dates";
 import { fairness } from "@/domain/scoring";
@@ -36,6 +37,7 @@ const HOLIDAY_TINT: Record<string, string> = {
 };
 
 export function ScheduleEditor(p: Props) {
+  const t = useT();
   const [duty, setDuty] = useState<Record<string, string>>(p.initialDuty);
   const [office, setOffice] = useState<Record<string, string | null>>(p.initialOffice);
   const [selected, setSelected] = useState<string | null>(null);
@@ -136,23 +138,23 @@ export function ScheduleEditor(p: Props) {
   return (
     <div>
       <p className="mb-3 text-sm">
-        Fairness <b>{score.fairness}</b>/100 · Rule problems{" "}
-        <b className={hardNow > 0 ? "text-red-600" : ""}>{hardNow}</b> · Preferences missed <b>{validation.softCount}</b>
-        {editable ? " · Drag a duty onto another day to swap, or click a day to change it." : ""}
+        {t("Fairness")} <b>{score.fairness}</b>/100 · {t("Rule problems")}{" "}
+        <b className={hardNow > 0 ? "text-red-600" : ""}>{hardNow}</b> · {t("Preferences missed")} <b>{validation.softCount}</b>
+        {editable ? ` · ${t("Drag a duty onto another day to swap, or click a day to change it.")}` : ""}
       </p>
 
       <p className="mb-2 flex flex-wrap gap-3 text-[11px]">
-        <span className="rounded border border-sky-500 bg-sky-500/15 px-1.5">✡ Jewish holiday</span>
-        <span className="rounded border border-emerald-500 bg-emerald-500/15 px-1.5">☪ Muslim holiday</span>
-        <span className="rounded border border-violet-500 bg-violet-500/15 px-1.5">★ Custom</span>
-        <span className="opacity-70">Holidays are informational and do not affect the schedule.</span>
+        <span className="rounded border border-sky-500 bg-sky-500/15 px-1.5">✡ {t("Jewish holiday")}</span>
+        <span className="rounded border border-emerald-500 bg-emerald-500/15 px-1.5">☪ {t("Muslim holiday")}</span>
+        <span className="rounded border border-violet-500 bg-violet-500/15 px-1.5">★ {t("Custom")}</span>
+        <span className="opacity-70">{t("Holidays are informational and do not affect the schedule.")}</span>
       </p>
 
       <div className="overflow-x-auto">
         <div className="grid min-w-[560px] grid-cols-7 gap-1 text-xs">
           {WEEKDAYS.map((w) => (
             <div key={w} className="px-1 pb-1 font-medium">
-              {w.slice(0, 3)}
+              {t(w.slice(0, 3))}
             </div>
           ))}
           {Array.from({ length: lead }, (_, i) => (
@@ -172,7 +174,7 @@ export function ScheduleEditor(p: Props) {
                 key={date}
                 role="button"
                 tabIndex={0}
-                aria-label={`${date}, ${id ? names.get(id) : "no doctor"}${vs.length ? `, ${vs.length} problem(s)` : ""}`}
+                aria-label={`${date}, ${id ? names.get(id) : t("no doctor")}${vs.length ? `, ${t("{n} problem(s)", { n: vs.length })}` : ""}`}
                 onClick={() => setSelected(date)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSelected(date)}
                 onDragOver={(e) => editable && e.preventDefault()}
@@ -210,13 +212,13 @@ export function ScheduleEditor(p: Props) {
                   </span>
                 )}
                 {off && off.length > 0 && (
-                  <span className="truncate text-[10px]" title="Friday office">
-                    Office: {off.map((x) => names.get(x) ?? "?").join(", ")}
+                  <span className="truncate text-[10px]" title={t("Friday office")}>
+                    {t("Office:")} {off.map((x) => names.get(x) ?? "?").join(", ")}
                   </span>
                 )}
                 {clinics && (
-                  <span className="truncate text-[10px] opacity-70" title={`Clinic today: ${clinics.join(", ")}`}>
-                    Clinic: {clinics.length}
+                  <span className="truncate text-[10px] opacity-70" title={t("Clinic today: {names}", { names: clinics.join(", ") })}>
+                    {t("Clinic:")} {clinics.length}
                   </span>
                 )}
               </div>
@@ -229,42 +231,42 @@ export function ScheduleEditor(p: Props) {
         <div className="mt-4 max-w-md rounded-lg border p-3">
           <div className="mb-2 flex items-center gap-2">
             <b dir="ltr">
-              {selected} {WEEKDAYS[dayOfWeek(selected)]}
+              {selected} {t(WEEKDAYS[dayOfWeek(selected)]!)}
             </b>
             <button onClick={() => setSelected(null)} className="ms-auto rounded-lg border px-2 py-1 text-xs">
-              Close
+              {t("Close")}
             </button>
           </div>
           {holidayBy.get(selected) && <p className="mb-2 text-xs">{holidayBy.get(selected)!.name}</p>}
           <label className="flex flex-col gap-1 text-sm font-medium">
-            On duty
+            {t("On duty")}
             <select disabled={!editable} value={duty[selected] ?? ""} onChange={(e) => setDoctor(selected, e.target.value)} className={sel}>
-              <option value="">— nobody —</option>
+              <option value="">{t("— nobody —")}</option>
               {optionsFor(selected).map(({ d, hard, soft }) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
-                  {hard ? ` (breaks ${hard} rule${hard > 1 ? "s" : ""})` : soft ? " (not preferred)" : ""}
+                  {hard ? ` (${t("breaks {n} rule(s)", { n: hard })})` : soft ? ` (${t("not preferred")})` : ""}
                 </option>
               ))}
               {duty[selected] && !p.selectableIds.includes(duty[selected]!) && (
-                <option value={duty[selected]}>{names.get(duty[selected]!)} (inactive)</option>
+                <option value={duty[selected]}>{names.get(duty[selected]!)} {t("(inactive)")}</option>
               )}
             </select>
           </label>
           {dayOfWeek(selected) === 5 && (
             <label className="mt-3 flex flex-col gap-1 text-sm font-medium">
-              Friday office, second doctor
+              {t("Friday office, second doctor")}
               <select
                 disabled={!editable}
                 value={office[selected] ?? ""}
                 onChange={(e) => setOffice((cur) => ({ ...cur, [selected]: e.target.value || null }))}
                 className={sel}
               >
-                <option value="">— nobody —</option>
+                <option value="">{t("— nobody —")}</option>
                 {officeOptionsFor(selected).map(({ d, hard }) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
-                    {hard ? " (not available)" : ""}
+                    {hard ? ` (${t("not available")})` : ""}
                   </option>
                 ))}
               </select>
@@ -274,7 +276,7 @@ export function ScheduleEditor(p: Props) {
             <ul className="mt-3 list-disc ps-5 text-xs">
               {(byDate.get(selected) ?? []).map((v, i) => (
                 <li key={i} className={v.severity === "hard" ? "text-red-600" : ""}>
-                  {v.message}
+                  {t(v.message)}
                 </li>
               ))}
             </ul>
@@ -284,11 +286,11 @@ export function ScheduleEditor(p: Props) {
 
       {validation.violations.length > 0 && (
         <details className="mt-4 max-w-2xl text-sm" open={hardNow > 0}>
-          <summary className="cursor-pointer font-medium">All problems ({validation.violations.length})</summary>
+          <summary className="cursor-pointer font-medium">{t("All problems ({n})", { n: validation.violations.length })}</summary>
           <ul className="mt-2 list-disc ps-5">
             {validation.violations.map((v, i) => (
               <li key={i} className={v.severity === "hard" ? "text-red-600" : ""}>
-                {v.date}: {v.message}
+                {v.date}: {t(v.message)}
               </li>
             ))}
           </ul>
@@ -299,7 +301,7 @@ export function ScheduleEditor(p: Props) {
         <form action={action} className="mt-6 flex flex-wrap items-center gap-3">
           <input type="hidden" name="payload" value={payload} />
           <button disabled={!changed || pending} className="rounded-lg border px-4 py-2 font-medium disabled:opacity-60">
-            {pending ? "Saving…" : "Save as new version"}
+            {pending ? t("Saving…") : t("Save as new version")}
           </button>
           <button
             type="button"
@@ -310,12 +312,12 @@ export function ScheduleEditor(p: Props) {
             }}
             className="rounded-lg border px-4 py-2 disabled:opacity-60"
           >
-            Discard changes
+            {t("Discard changes")}
           </button>
-          {hardNow > 0 && changed && <span className="text-sm text-red-600">Saving with rule problems is allowed, finalizing is not.</span>}
+          {hardNow > 0 && changed && <span className="text-sm text-red-600">{t("Saving with rule problems is allowed, finalizing is not.")}</span>}
           {state?.error && (
             <p role="alert" className="w-full text-sm text-red-600">
-              {state.error}
+              {t(state.error)}
             </p>
           )}
         </form>
