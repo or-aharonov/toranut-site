@@ -18,6 +18,7 @@ Doctor duty scheduling for resident doctors. Next.js (App Router) + Supabase (Po
 - Friday office rota: 2 doctors per Friday (Friday-duty doctor plus one office-only doctor), chosen independently of Saturday duty.
 - Comp day: earned by the Friday-duty doctor, or by the Saturday-duty doctor who also worked Friday office hours. Taken Sun to Thu in the duty week or the following week, then it expires. Never accumulates. Never auto-spent by the generator.
 - Residents only: seniority plays no role in scheduling.
+- Holidays (Jewish and Muslim) are informational: shown on the calendar, never used for priority or fairness weighting in the generator.
 
 ## Commands
 
