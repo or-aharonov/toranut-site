@@ -6,7 +6,7 @@ import { z } from "zod";
 import { audit, requireAdmin } from "@/lib/admin";
 import { parseDoctorsCsv } from "@/domain/doctors-csv";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; message?: string } | undefined;
 
 const MAX_CSV_CHARS = 200_000;
 

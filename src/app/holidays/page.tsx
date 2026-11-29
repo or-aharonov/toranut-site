@@ -1,0 +1,74 @@
+import { AdminShell } from "@/components/AdminShell";
+import { requireAdmin } from "@/lib/admin";
+import { WEEKDAYS, todayInIsrael } from "@/lib/labels";
+import { dayOfWeek } from "@/domain/comp";
+import { removeHoliday } from "./actions";
+import { AddHolidayForm, ImportHolidaysForm } from "./HolidayForms";
+
+type Holiday = { id: string; day: string; name_he: string; name_en: string | null; is_eve: boolean; org_id: string | null };
+
+export default async function HolidaysPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  const { year: yearParam } = await searchParams;
+  const thisYear = Number(todayInIsrael().slice(0, 4));
+  const parsed = Number(yearParam);
+  const year = Number.isInteger(parsed) && parsed >= 2020 && parsed <= 2100 ? parsed : thisYear;
+
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase
+    .from("holidays")
+    .select("id, day, name_he, name_en, is_eve, org_id")
+    .gte("day", `${year}-01-01`)
+    .lte("day", `${year}-12-31`)
+    .order("day");
+  const holidays: Holiday[] = data ?? [];
+
+  return (
+    <AdminShell title={`Holidays ${year}`}>
+      <form className="mb-6 flex items-end gap-2" method="get">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Show year
+          <input name="year" type="number" min={2020} max={2100} defaultValue={year} className="w-28 rounded-lg border px-3 py-2" />
+        </label>
+        <button className="rounded-lg border px-3 py-2 text-sm">Show</button>
+      </form>
+
+      {holidays.length === 0 ? (
+        <p className="mb-6 text-sm" style={{ color: "var(--muted)" }}>
+          No holidays for {year}. Import them below.
+        </p>
+      ) : (
+        <ul className="mb-8 flex max-w-xl flex-col gap-1">
+          {holidays.map((h) => (
+            <li key={h.id} className="flex items-center gap-3 border-b py-1.5 text-sm">
+              <span className="w-28 shrink-0" dir="ltr">
+                {h.day} {WEEKDAYS[dayOfWeek(h.day)]!.slice(0, 3)}
+              </span>
+              <span>
+                {h.name_he}
+                {h.name_en && h.name_en !== h.name_he ? ` · ${h.name_en}` : ""}
+                {h.is_eve ? " (eve)" : ""}
+              </span>
+              {h.org_id && (
+                <form action={removeHoliday} className="ms-auto">
+                  <input type="hidden" name="id" value={h.id} />
+                  <button className="rounded-lg border px-2 py-1 text-xs">Remove</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2 className="text-lg font-bold">Import from Hebcal</h2>
+      <p className="mb-3 mt-1 text-sm" style={{ color: "var(--muted)" }}>
+        Major and modern Israeli holidays. Existing entries are kept.
+      </p>
+      <ImportHolidaysForm defaultYear={year} />
+
+      <h2 className="mt-10 text-lg font-bold">Add manually</h2>
+      <div className="mt-3">
+        <AddHolidayForm />
+      </div>
+    </AdminShell>
+  );
+}
