@@ -118,3 +118,17 @@ export async function saveVersion(ctx: Ctx, a: SaveArgs): Promise<{ id: string }
   }
   return { id: version.id };
 }
+
+/** A saved version's duties and Friday office rows, in domain shape. */
+export async function loadVersionSchedule(ctx: Ctx, versionId: string): Promise<{ assignments: Assignment[]; friday: FridayOfficeRow[] }> {
+  const [{ data: shifts }, { data: office }] = await Promise.all([
+    ctx.supabase.from("shifts").select("shift_date, doctor_id").eq("version_id", versionId),
+    ctx.supabase.from("friday_office").select("office_date, doctor_id").eq("version_id", versionId),
+  ]);
+  const assignments = ((shifts ?? []) as { shift_date: string; doctor_id: string }[]).map((s) => ({ date: s.shift_date, doctorId: s.doctor_id }));
+  const byDate = new Map<string, string[]>();
+  for (const o of (office ?? []) as { office_date: string; doctor_id: string }[]) {
+    byDate.set(o.office_date, [...(byDate.get(o.office_date) ?? []), o.doctor_id]);
+  }
+  return { assignments, friday: [...byDate.entries()].map(([date, doctorIds]) => ({ date, doctorIds })) };
+}

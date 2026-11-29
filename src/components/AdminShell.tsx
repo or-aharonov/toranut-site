@@ -21,6 +21,7 @@ export function AdminShell({
           <Link href="/doctors">Doctors</Link>
           <Link href="/holidays">Holidays</Link>
           <Link href="/comp-days">Comp days</Link>
+          <Link href="/audit">Audit</Link>
         </nav>
         <form action="/auth/signout" method="post" className="ms-auto">
           <button className="rounded-lg border px-3 py-1.5 text-sm">Sign out</button>
