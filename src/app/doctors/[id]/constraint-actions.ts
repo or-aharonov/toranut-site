@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { enqueue, dispatchPending } from "@/lib/notify";
 import { audit, requireAdmin } from "@/lib/admin";
 import type { FormState } from "../actions";
 
@@ -91,9 +92,21 @@ export async function reviewConstraint(form: FormData): Promise<void> {
     .from("doctor_constraints")
     .update({ status: status.data })
     .eq("id", id.data)
-    .select("doctor_id")
+    .select("doctor_id, kind, date_from, date_to")
     .maybeSingle();
   if (error || !data) return;
+  if (status.data === "approved" && (data.kind === "pto" || data.kind === "day_off")) {
+    await enqueue([
+      {
+        orgId: ctx.orgId,
+        doctorId: data.doctor_id,
+        kind: "pto_approved",
+        dedupeKey: `pto:${id.data}`,
+        payload: { from: data.date_from, to: data.date_to },
+      },
+    ]);
+    await dispatchPending(10);
+  }
   await audit(ctx, `constraint.${status.data}`, "doctor_constraint", id.data, null, { status: status.data });
   revalidatePath(`/doctors/${data.doctor_id}`);
 }

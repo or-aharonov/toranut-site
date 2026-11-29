@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { enqueue, dispatchPending } from "@/lib/notify";
+import { planFinalizeNotifications } from "@/domain/notifications";
+import { MONTHS } from "@/lib/schedule-data";
 import { audit, requireAdmin } from "@/lib/admin";
 import { loadDoctors, loadNeighbors, loadVersionSchedule, saveVersion } from "@/lib/schedule-data";
 import { eachDayOfMonth } from "@/domain/dates";
@@ -36,6 +39,7 @@ export async function finalizeVersion(_prev: FormState, form: FormData): Promise
     return { error: `${validation.hardCount} rule problem(s) must be fixed before finalizing. Edit the draft and save it as a new version.` };
   }
 
+  let previous: { date: string; doctorId: string }[] | null = null;
   const { data: oldFinal } = await ctx.supabase
     .from("schedule_versions")
     .select("id")
@@ -45,6 +49,7 @@ export async function finalizeVersion(_prev: FormState, form: FormData): Promise
     .maybeSingle();
 
   if (oldFinal) {
+    previous = (await loadVersionSchedule(ctx, oldFinal.id)).assignments;
     const { error } = await ctx.supabase.from("schedule_versions").update({ status: "archived" }).eq("id", oldFinal.id);
     if (error) return { error: "Could not archive the current final schedule." };
   }
@@ -85,10 +90,16 @@ export async function finalizeVersion(_prev: FormState, form: FormData): Promise
     );
   }
 
+  const monthLabel = `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
+  const plan = planFinalizeNotifications({ versionId: v.id, monthLabel, next: sched.assignments, previous });
+  await enqueue(plan.map((p) => ({ orgId: ctx.orgId, doctorId: p.doctorId, kind: p.kind, dedupeKey: p.dedupeKey, payload: p.payload })));
+  await dispatchPending(50);
+
   await audit(ctx, "version.finalize", "schedule_version", v.id, { replaced: oldFinal?.id ?? null }, {
     month,
     comp_created: fresh.length,
     comp_voided: stale.length,
+    notified: plan.length,
   });
   revalidatePath("/schedules");
   revalidatePath("/comp-days");
