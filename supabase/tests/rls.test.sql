@@ -2,7 +2,7 @@
 -- Run with `supabase test db` (needs Docker) after `supabase start`.
 
 begin;
-select plan(44);
+select plan(46);
 
 -- ---------------------------------------------------------------- fixtures
 -- Users: A = admin of org A, B = admin of org B, D and E = doctors of org A.
@@ -231,6 +231,12 @@ select ok(not has_table_privilege('authenticated', 'public.notifications', 'inse
           'authenticated cannot write notifications');
 select ok(not has_table_privilege('authenticated', 'public.doctor_directory', 'insert'),
           'authenticated cannot write through doctor_directory');
+
+-- ---------------------------------------------------------------- holiday category (0005)
+select lives_ok($$insert into public.holidays (day, name_he, category) values ('2027-03-09', 'עיד אל-פיטר', 'muslim')$$,
+                'a muslim holiday can be stored');
+select throws_ok($$insert into public.holidays (day, name_he, category) values ('2027-03-10', 'x', 'martian')$$,
+                 '23514', null, 'unknown holiday categories are rejected');
 
 select * from finish();
 rollback;

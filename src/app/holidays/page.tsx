@@ -3,9 +3,9 @@ import { requireAdmin } from "@/lib/admin";
 import { WEEKDAYS, todayInIsrael } from "@/lib/labels";
 import { dayOfWeek } from "@/domain/comp";
 import { removeHoliday } from "./actions";
-import { AddHolidayForm, ImportHolidaysForm } from "./HolidayForms";
+import { AddHolidayForm, ImportHolidaysForm, ImportMuslimForm } from "./HolidayForms";
 
-type Holiday = { id: string; day: string; name_he: string; name_en: string | null; is_eve: boolean; org_id: string | null };
+type Holiday = { id: string; day: string; name_he: string; name_en: string | null; is_eve: boolean; org_id: string | null; category: string };
 
 export default async function HolidaysPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year: yearParam } = await searchParams;
@@ -16,7 +16,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
   const { supabase } = await requireAdmin();
   const { data } = await supabase
     .from("holidays")
-    .select("id, day, name_he, name_en, is_eve, org_id")
+    .select("id, day, name_he, name_en, is_eve, org_id, category")
     .gte("day", `${year}-01-01`)
     .lte("day", `${year}-12-31`)
     .order("day");
@@ -48,6 +48,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
                 {h.name_en && h.name_en !== h.name_he ? ` · ${h.name_en}` : ""}
                 {h.is_eve ? " (eve)" : ""}
               </span>
+              {h.category === "muslim" && <span className="rounded border px-1.5 text-xs">Muslim</span>}
               {h.org_id && (
                 <form action={removeHoliday} className="ms-auto">
                   <input type="hidden" name="id" value={h.id} />
@@ -64,6 +65,13 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
         Major and modern Israeli holidays. Existing entries are kept.
       </p>
       <ImportHolidaysForm defaultYear={year} />
+
+      <h2 className="mt-10 text-lg font-bold">Muslim holidays</h2>
+      <p className="mb-3 mt-1 max-w-xl text-sm" style={{ color: "var(--muted)" }}>
+        Eid al-Fitr, Eid al-Adha, Islamic New Year and Mawlid, calculated from the Umm al-Qura calendar. Real dates follow
+        moon sighting and can differ by a day, so check them against the official announcement and remove or add days here.
+      </p>
+      <ImportMuslimForm defaultYear={year} />
 
       <h2 className="mt-10 text-lg font-bold">Add manually</h2>
       <div className="mt-3">
