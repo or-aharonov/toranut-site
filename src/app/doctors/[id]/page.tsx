@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 import { describeConstraint, type ConstraintRow } from "@/lib/labels";
 import { updateDoctor } from "../actions";
 import { DoctorForm } from "../DoctorForm";
+import { DeleteDoctor } from "./DeleteDoctor";
 import { ConstraintForm } from "./ConstraintForm";
 import { removeConstraint, reviewConstraint } from "./constraint-actions";
 
@@ -70,6 +71,9 @@ export default async function EditDoctorPage({ params }: { params: Promise<{ id:
       <div className="mt-3">
         <ConstraintForm doctorId={id} />
       </div>
+
+      <h2 className="mt-10 text-xl font-bold">Delete doctor</h2>
+      <DeleteDoctor id={doctor.id} name={doctor.full_name} />
     </AdminShell>
   );
 }

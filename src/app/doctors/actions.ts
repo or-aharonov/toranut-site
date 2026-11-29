@@ -129,3 +129,36 @@ export async function importDoctors(_prev: FormState, form: FormData): Promise<F
   revalidatePath("/doctors");
   redirect(`/doctors?imported=${fresh.length}&skipped=${skipped}`);
 }
+
+/**
+ * Permanent delete. Only allowed for a doctor with no schedule history: saved schedules are
+ * immutable snapshots, so a doctor who appears in any version (draft, final or archived) or
+ * has comp days can only be deactivated.
+ */
+export async function deleteDoctor(_prev: FormState, form: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  const id = str(form, "id");
+  if (!id || !z.string().uuid().safeParse(id).success) return { error: "Unknown doctor." };
+  if (form.get("confirm") !== "on") return { error: "Tick the box to confirm." };
+
+  const { data: doctor } = await ctx.supabase.from("doctors").select("*").eq("id", id).maybeSingle();
+  if (!doctor) return { error: "Unknown doctor." };
+
+  const count = async (table: string) => {
+    const { count: n } = await ctx.supabase.from(table).select("id", { count: "exact", head: true }).eq("doctor_id", id);
+    return n ?? 0;
+  };
+  const [shifts, office, comps] = await Promise.all([count("shifts"), count("friday_office"), count("comp_days")]);
+  if (shifts + office + comps > 0) {
+    return {
+      error: `Cannot delete: ${doctor.full_name} appears in saved schedules (${shifts} duties, ${office} Friday office, ${comps} comp days). Schedules are never rewritten, so deactivate instead.`,
+    };
+  }
+
+  const { error } = await ctx.supabase.from("doctors").delete().eq("id", id);
+  if (error) return { error: "Could not delete the doctor." };
+
+  await audit(ctx, "doctor.delete", "doctor", id, doctor, null);
+  revalidatePath("/doctors");
+  redirect("/doctors");
+}
