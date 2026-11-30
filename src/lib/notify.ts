@@ -1,6 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import { renderNotification } from "@/domain/notifications";
-import { HE } from "@/lib/i18n/he";
+import { DICTS } from "@/lib/i18n/dicts";
 import { makeTranslator } from "@/lib/i18n/translate";
 
 export type NewNotification = {
@@ -62,7 +62,7 @@ export async function dispatchPending(limit = 50): Promise<{ sent: number; faile
       continue;
     }
     // Doctors are in Israel: mail goes out in Hebrew. Month names arrive as English ("January 2027").
-    const tHe = makeTranslator("he", HE);
+    const tHe = makeTranslator("he", DICTS.he);
     const p = n.payload as { monthLabel?: string };
     const payload = p.monthLabel ? { ...n.payload, monthLabel: p.monthLabel.replace(/^[A-Za-z]+/, (m) => tHe(m)) } : n.payload;
     const msg = renderNotification(n.kind, payload as never, appUrl, "he");

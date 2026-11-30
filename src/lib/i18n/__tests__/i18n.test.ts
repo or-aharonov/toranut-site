@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AR } from "../ar";
 import { HE } from "../he";
 import { makeTranslator } from "../translate";
 
@@ -26,13 +27,22 @@ describe("Hebrew dictionary", () => {
     expect([...missing]).toEqual([]);
   });
 
-  it("keeps the same placeholders as the English key", () => {
-    const bad = Object.entries(HE).filter(([en, he]) => placeholders(en) !== placeholders(he)).map(([en]) => en);
-    expect(bad).toEqual([]);
-  });
+  for (const [name, dict] of [["Hebrew", HE], ["Arabic", AR]] as const) {
+    it(`${name}: keeps the same placeholders as the English key`, () => {
+      const bad = Object.entries(dict).filter(([en, tr]) => placeholders(en) !== placeholders(tr)).map(([en]) => en);
+      expect(bad).toEqual([]);
+    });
 
-  it("has no empty translations", () => {
-    expect(Object.entries(HE).filter(([, he]) => he.trim() === "")).toEqual([]);
+    it(`${name}: has no empty translations`, () => {
+      expect(Object.entries(dict).filter(([, tr]) => tr.trim() === "")).toEqual([]);
+    });
+  }
+
+  it("Arabic has exactly the same keys as Hebrew", () => {
+    const he = Object.keys(HE);
+    const ar = new Set(Object.keys(AR));
+    expect(he.filter((k) => !ar.has(k))).toEqual([]);
+    expect([...ar].filter((k) => !(k in HE))).toEqual([]);
   });
 });
 
@@ -56,6 +66,11 @@ describe("makeTranslator", () => {
     expect(t("Dana is on leave on this Friday.")).toBe("Dana בחופשה ביום שישי הזה.");
     expect(t("Dana is on leave on 2027-01-05, when this duty ends.")).toBe("Dana בחופשה ב-2027-01-05, כשהתורנות הזו מסתיימת.");
     expect(t("Dana is on leave on 2027-01-05.")).toBe("Dana בחופשה ב-2027-01-05.");
+  });
+  it("translates to Arabic, including pattern messages", () => {
+    const ar = makeTranslator("ar", AR);
+    expect(ar("Sign out")).toBe("تسجيل الخروج");
+    expect(ar("Dana is on leave on 2027-01-05.")).toBe("Dana في إجازة بتاريخ 2027-01-05.");
   });
   it("falls back to the English text for unknown strings", () => {
     expect(t("Something new")).toBe("Something new");

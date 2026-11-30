@@ -1,4 +1,5 @@
 import { getLocale } from "@/lib/i18n/server";
+import { INTL_TAG } from "@/lib/i18n/translate";
 import { getT } from "@/lib/i18n/server";
 import { AdminShell } from "@/components/AdminShell";
 import { requireAdmin } from "@/lib/admin";
@@ -8,7 +9,7 @@ type Row = { id: number; actor_id: string | null; action: string; entity: string
 export default async function AuditPage() {
   const { supabase } = await requireAdmin();
   const t = await getT();
-  const he = (await getLocale()) === "he";
+  const locale = await getLocale();
   const { data } = await supabase
     .from("audit_logs")
     .select("id, actor_id, action, entity, entity_id, after, created_at")
@@ -34,7 +35,7 @@ export default async function AuditPage() {
             {rows.map((r) => (
               <tr key={r.id} className="border-b align-top">
                 <td className="whitespace-nowrap py-1 pe-3" dir="ltr">
-                  {new Date(r.created_at).toLocaleString(he ? "he-IL" : "en-GB", { timeZone: "Asia/Jerusalem" })}
+                  {new Date(r.created_at).toLocaleString(INTL_TAG[locale], { timeZone: "Asia/Jerusalem" })}
                 </td>
                 <td className="py-1 pe-3">{t(r.action)}</td>
                 <td className="py-1 break-all text-xs" dir="ltr">

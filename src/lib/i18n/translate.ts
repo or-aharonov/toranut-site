@@ -2,15 +2,23 @@
 // Keys may hold {placeholders}. Messages built elsewhere (e.g. by the pure domain layer) are
 // translated by matching them against the placeholder keys, so the domain never knows about locales.
 
-export type Locale = "he" | "en";
-export const LOCALES: readonly Locale[] = ["he", "en"];
+export type Locale = "he" | "ar" | "en";
+export const LOCALES: readonly Locale[] = ["he", "ar", "en"];
+
+/** Names shown in the language picker, each in its own language. */
+export const LOCALE_NAMES: Record<Locale, string> = { he: "עברית", ar: "العربية", en: "English" };
+
+export const isRtl = (l: Locale) => l === "he" || l === "ar";
+
+/** BCP 47 tag for Intl / toLocaleString. */
+export const INTL_TAG: Record<Locale, string> = { he: "he-IL", ar: "ar", en: "en-GB" };
 export const DEFAULT_LOCALE: Locale = "he";
 export const LOCALE_COOKIE = "toranut-locale";
 
 export type Vars = Record<string, string | number>;
 
 export function isLocale(v: unknown): v is Locale {
-  return v === "he" || v === "en";
+  return v === "he" || v === "ar" || v === "en";
 }
 
 function fill(template: string, vars?: Vars): string {
@@ -43,7 +51,7 @@ export function compilePatterns(dict: Readonly<Record<string, string>>): Pattern
 }
 
 export function makeTranslator(locale: Locale, dict: Readonly<Record<string, string>>) {
-  const patterns = locale === "he" ? compilePatterns(dict) : [];
+  const patterns = locale !== "en" ? compilePatterns(dict) : [];
   return function t(key: string, vars?: Vars): string {
     if (locale === "en") return fill(key, vars);
     const exact = dict[key];

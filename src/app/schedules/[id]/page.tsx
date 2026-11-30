@@ -1,4 +1,5 @@
 import { getLocale } from "@/lib/i18n/server";
+import { INTL_TAG } from "@/lib/i18n/translate";
 import { getT } from "@/lib/i18n/server";
 import { ensureJewishHolidays } from "@/lib/holidays-sync";
 import { notFound } from "next/navigation";
@@ -60,7 +61,8 @@ export default async function ScheduleDetailPage({ params }: { params: Promise<{
   const finalId = history.find((h) => h.status === "final")?.id;
   const score: Score = version.score ?? {};
   const t = await getT();
-  const he = (await getLocale()) === "he";
+  const locale = await getLocale();
+  const he = locale === "he";
   const lbl = (v: { version_no: number }) => versionLabel(month, v.version_no, t);
   const names = new Map(doctors.all.map((d) => [d.id, d.name]));
 
@@ -106,7 +108,7 @@ export default async function ScheduleDetailPage({ params }: { params: Promise<{
           <li key={h.id} className="flex flex-wrap items-center gap-3 rounded border px-2 py-1">
             {h.id === id ? <b>{lbl(h)} ({t("this")})</b> : <Link href={`/schedules/${h.id}`} className="underline-offset-2 hover:underline">{lbl(h)}</Link>}
             <span className="rounded border px-1.5 text-xs">{t(h.status)}</span>
-            <span style={{ color: "var(--muted)" }}>{new Date(h.created_at).toLocaleString(he ? "he-IL" : "en-GB", { timeZone: "Asia/Jerusalem" })}</span>
+            <span style={{ color: "var(--muted)" }}>{new Date(h.created_at).toLocaleString(INTL_TAG[locale], { timeZone: "Asia/Jerusalem" })}</span>
             {h.id !== id && (
               <Link href={`/schedules/${id}/compare?to=${h.id}`} className="ms-auto text-xs underline-offset-2 hover:underline">
                 {t("Compare with this")}
